@@ -1,0 +1,406 @@
+{% extends "base.html" %}
+{% block title %}Analysis Dashboard — VeriSkill AI{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+    <!-- Loading State -->
+    <div id="loading-state" class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading analysis results...</p>
+    </div>
+
+    <!-- Dashboard Content (hidden until data loads) -->
+    <div id="dashboard-content" style="display: none;">
+        <!-- Header Row -->
+        <div class="dash-header">
+            <div class="dash-header-left">
+                <img id="owner-avatar" class="owner-avatar" src="" alt="Owner">
+                <div>
+                    <h1 class="dash-title" id="repo-name">Repository</h1>
+                    <p class="dash-subtitle" id="repo-description">Description</p>
+                    <div class="dash-meta">
+                        <span class="meta-badge" id="repo-language">Python</span>
+                        <span class="meta-item">⭐ <span id="repo-stars">0</span></span>
+                        <span class="meta-item">🍴 <span id="repo-forks">0</span></span>
+                        <span class="meta-item" id="repo-link-container">
+                            <a id="repo-link" href="#" target="_blank" class="meta-link">View on GitHub ↗</a>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="dash-header-right">
+                <div class="overall-score-ring" id="overall-score-container">
+                    <canvas id="overallScoreChart" width="160" height="160"></canvas>
+                    <div class="score-center">
+                        <span class="score-value" id="overall-score">—</span>
+                        <span class="score-label">Overall</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Classification Bar -->
+        <div class="classification-bar animate-fade-in">
+            <div class="class-item">
+                <span class="class-label">Skill Level</span>
+                <span class="class-value skill-badge" id="skill-level">—</span>
+            </div>
+
+            <div class="class-item">
+                <span class="class-label">Confidence</span>
+                <span class="class-value" id="confidence-score">—%</span>
+            </div>
+            <div class="class-item">
+                <span class="class-label">Duration</span>
+                <span class="class-value" id="analysis-duration">—</span>
+            </div>
+        </div>
+
+        <!-- Score Cards Row -->
+        <div class="score-cards-grid">
+            <div class="score-card" id="card-cq">
+                <div class="score-card-header">
+                    <span class="score-card-icon">📊</span>
+                    <span class="score-card-title">Code Quality</span>
+                </div>
+                <div class="score-card-value" id="score-cq">—</div>
+                <div class="score-card-bar">
+                    <div class="score-bar-fill" id="bar-cq"></div>
+                </div>
+            </div>
+            <div class="score-card" id="card-arch">
+                <div class="score-card-header">
+                    <span class="score-card-icon">🏗️</span>
+                    <span class="score-card-title">Architecture</span>
+                </div>
+                <div class="score-card-value" id="score-arch">—</div>
+                <div class="score-card-bar">
+                    <div class="score-bar-fill" id="bar-arch"></div>
+                </div>
+            </div>
+            <div class="score-card" id="card-beh">
+                <div class="score-card-header">
+                    <span class="score-card-icon">📈</span>
+                    <span class="score-card-title">Behavior</span>
+                </div>
+                <div class="score-card-value" id="score-beh">—</div>
+                <div class="score-card-bar">
+                    <div class="score-bar-fill" id="bar-beh"></div>
+                </div>
+            </div>
+            <div class="score-card" id="card-auth">
+                <div class="score-card-header">
+                    <span class="score-card-icon">🔐</span>
+                    <span class="score-card-title">Authenticity</span>
+                </div>
+                <div class="score-card-value" id="score-auth">—</div>
+                <div class="score-card-bar">
+                    <div class="score-bar-fill" id="bar-auth"></div>
+                </div>
+            </div>
+            <div class="score-card" id="card-pat">
+                <div class="score-card-header">
+                    <span class="score-card-icon">🔍</span>
+                    <span class="score-card-title">Patterns</span>
+                </div>
+                <div class="score-card-value" id="score-pat">—</div>
+                <div class="score-card-bar">
+                    <div class="score-bar-fill" id="bar-pat"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">Score Breakdown</h3>
+                <canvas id="radarChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3 class="chart-title">Language Distribution</h3>
+                <canvas id="languageChart"></canvas>
+            </div>
+        </div>
+
+        <!-- AI Insights Section -->
+        <div class="insights-card" id="insights-section">
+            <div class="insights-header">
+                <span class="insights-icon">🧠</span>
+                <h2 class="insights-title">AI-Powered Insights</h2>
+            </div>
+            <div class="insights-content" id="ai-insights">
+                Loading insights...
+            </div>
+        </div>
+
+        <!-- Details Sections -->
+        <div class="details-grid">
+            <div class="detail-card" id="tech-card">
+                <h3>🛠️ Technologies Detected</h3>
+                <div id="tech-list" class="tag-list"></div>
+            </div>
+            <div class="detail-card" id="practices-card">
+                <h3>✅ Development Practices</h3>
+                <div id="practices-list" class="practices-list"></div>
+            </div>
+        </div>
+
+        <!-- Risk Flags -->
+        <div id="risk-section" class="risk-card" style="display:none;">
+            <h3>⚠️ Risk Flags</h3>
+            <ul id="risk-list"></ul>
+        </div>
+
+        <!-- Actions -->
+        <div class="actions-bar">
+            <a href="/" class="btn-secondary">← New Analysis</a>
+            <a href="/history" class="btn-secondary">View History</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const analysisId = {{ analysis_id }};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        // Fetch report data
+        const reportRes = await fetch(`/api/report/${analysisId}`);
+        if (!reportRes.ok) {
+            // Report not ready yet — try analysis status
+            const statusRes = await fetch(`/api/analysis/${analysisId}`);
+            const statusData = await statusRes.json();
+            if (statusData.status === 'running' || statusData.status === 'pending') {
+                document.getElementById('loading-state').innerHTML = `
+                    <div class="spinner-large"></div>
+                    <p>Analysis still in progress... <br><small>${statusData.progress || ''}</small></p>
+                    <script>setTimeout(() => location.reload(), 5000)<\/script>
+                `;
+                return;
+            }
+            throw new Error('Report not available');
+        }
+
+        const report = await reportRes.json();
+        const content = report.content || {};
+        const scores = content.scores || {};
+        const repo = content.repo || {};
+        const classification = content.classification || {};
+        const detailed = content.detailed_metrics || {};
+
+        // Hide loading, show content
+        document.getElementById('loading-state').style.display = 'none';
+        document.getElementById('dashboard-content').style.display = 'block';
+
+        // Populate header
+        document.getElementById('repo-name').textContent = repo.full_name || 'Repository';
+        document.getElementById('repo-description').textContent = repo.description || 'No description';
+        document.getElementById('repo-language').textContent = repo.primary_language || 'Unknown';
+        document.getElementById('repo-stars').textContent = repo.stars || 0;
+        document.getElementById('repo-forks').textContent = repo.forks || 0;
+        document.getElementById('repo-link').href = repo.url || '#';
+
+        if (repo.owner_avatar) {
+            document.getElementById('owner-avatar').src = repo.owner_avatar;
+        } else {
+            document.getElementById('owner-avatar').style.display = 'none';
+        }
+
+        // Overall score
+        const overall = Math.round(scores.overall || 0);
+        document.getElementById('overall-score').textContent = overall;
+        drawOverallScoreChart(overall);
+
+        // Classification
+        const skillEl = document.getElementById('skill-level');
+        skillEl.textContent = classification.skill_level || 'Unknown';
+        skillEl.className = 'class-value skill-badge skill-' + (classification.skill_level || 'unknown').toLowerCase();
+
+        document.getElementById('confidence-score').textContent = Math.round(classification.skill_confidence || 0) + '%';
+
+        // Duration
+        const analysisRes = await fetch(`/api/analysis/${analysisId}`);
+        const analysisData = await analysisRes.json();
+        const duration = analysisData.duration_seconds;
+        document.getElementById('analysis-duration').textContent = duration ? duration + 's' : '—';
+
+        // Score cards
+        setScore('cq', scores.code_quality);
+        setScore('arch', scores.architecture);
+        setScore('beh', scores.behavior);
+        setScore('auth', scores.authenticity);
+        setScore('pat', scores.patterns);
+
+        // Radar chart
+        drawRadarChart(scores);
+
+        // Language chart
+        const techData = detailed.patterns?.technologies || {};
+        drawLanguageChart(techData.language_distribution || {});
+
+        // AI Insights
+        document.getElementById('ai-insights').innerHTML = formatMarkdown(report.ai_insights || 'No insights available.');
+
+        // Technologies
+        const frameworks = techData.frameworks_detected || [];
+        const techList = document.getElementById('tech-list');
+        if (frameworks.length > 0) {
+            techList.innerHTML = frameworks.map(f => `<span class="tag">${f}</span>`).join('');
+        } else {
+            techList.innerHTML = '<span class="tag tag-muted">No frameworks detected</span>';
+        }
+
+        // Practices
+        const practices = detailed.patterns?.practices?.practices_detected || {};
+        const practicesList = document.getElementById('practices-list');
+        const practiceNames = {
+            testing: '🧪 Testing', ci_cd: '⚙️ CI/CD', documentation: '📝 Documentation',
+            type_hints: '🏷️ Type Annotations', linting: '🔍 Linting', containerization: '🐳 Containerization',
+            environment_management: '🔧 Env Management', logging: '📋 Logging',
+            error_handling: '🛡️ Error Handling', async_programming: '⚡ Async Programming',
+        };
+        let practicesHtml = '';
+        for (const [key, adopted] of Object.entries(practices)) {
+            const name = practiceNames[key] || key;
+            practicesHtml += `<div class="practice-item ${adopted ? 'adopted' : 'not-adopted'}">${adopted ? '✅' : '❌'} ${name}</div>`;
+        }
+        practicesList.innerHTML = practicesHtml;
+
+        // Risk flags
+        const risks = detailed.ownership?.risk_flags || [];
+        if (risks.length > 0) {
+            document.getElementById('risk-section').style.display = 'block';
+            document.getElementById('risk-list').innerHTML = risks.map(r => `<li>${r}</li>`).join('');
+        }
+
+    } catch (err) {
+        document.getElementById('loading-state').innerHTML = `
+            <p style="color: var(--danger);">❌ Failed to load report: ${err.message}</p>
+            <a href="/" class="btn-secondary" style="margin-top: 1rem;">← Go Back</a>
+        `;
+    }
+});
+
+function setScore(key, value) {
+    const val = Math.round(value || 0);
+    document.getElementById(`score-${key}`).textContent = val;
+    const bar = document.getElementById(`bar-${key}`);
+    bar.style.width = val + '%';
+    bar.style.background = getScoreColor(val);
+}
+
+function getScoreColor(score) {
+    if (score >= 80) return '#10b981';
+    if (score >= 60) return '#3b82f6';
+    if (score >= 40) return '#f59e0b';
+    return '#ef4444';
+}
+
+function drawOverallScoreChart(score) {
+    const ctx = document.getElementById('overallScoreChart').getContext('2d');
+    const color = score >= 80 ? '#10b981' : score >= 60 ? '#3b82f6' : score >= 40 ? '#f59e0b' : '#ef4444';
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [score, 100 - score],
+                backgroundColor: [color, 'rgba(0,0,0,0.05)'],
+                borderWidth: 0,
+                cutout: '80%',
+            }]
+        },
+        options: {
+            responsive: false,
+            plugins: { legend: { display: false }, tooltip: { enabled: false } },
+            animation: { animateRotate: true, duration: 1500 },
+        }
+    });
+}
+
+function drawRadarChart(scores) {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Code Quality', 'Architecture', 'Behavior', 'Authenticity', 'Patterns'],
+            datasets: [{
+                label: 'Score',
+                data: [
+                    scores.code_quality || 0,
+                    scores.architecture || 0,
+                    scores.behavior || 0,
+                    scores.authenticity || 0,
+                    scores.patterns || 0,
+                ],
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                borderColor: '#2563eb',
+                borderWidth: 2,
+                pointBackgroundColor: '#2563eb',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 1,
+                pointRadius: 4,
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: { stepSize: 20, color: '#64748b', backdropColor: 'transparent', font: { size: 10 } },
+                    grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                    angleLines: { color: 'rgba(0, 0, 0, 0.05)' },
+                    pointLabels: { color: '#475569', font: { size: 11, weight: '600' } },
+                }
+            },
+            plugins: { legend: { display: false } },
+        }
+    });
+}
+
+function drawLanguageChart(langData) {
+    const ctx = document.getElementById('languageChart').getContext('2d');
+    const labels = Object.keys(langData).slice(0, 8);
+    const values = labels.map(l => langData[l]);
+    const colors = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#ca8a04', '#16a34a', '#0891b2', '#475569'];
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: colors.slice(0, labels.length),
+                borderWidth: 0,
+                hoverOffset: 8,
+            }]
+        },
+        options: {
+            responsive: true,
+            cutout: '55%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: '#475569', font: { size: 11 }, padding: 15, usePointStyle: true, pointStyle: 'circle' },
+                },
+            },
+        }
+    });
+}
+
+function formatMarkdown(text) {
+    if (!text) return '';
+    return text
+        .replace(/## (.*)/g, '<h3 class="insight-heading">$1</h3>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/^- (.*)/gm, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+        .replace(/\n{2,}/g, '</p><p>')
+        .replace(/\n/g, '<br>')
+        .replace(/^(.+)$/gm, (m) => m.startsWith('<') ? m : `<p>${m}</p>`);
+}
+</script>
+{% endblock %}

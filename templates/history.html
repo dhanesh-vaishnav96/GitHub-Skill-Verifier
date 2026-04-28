@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Analysis History — VeriSkill AI{% endblock %}
+
+{% block content %}
+<section class="history-section">
+    <div class="section-header">
+        <h1 class="section-title">Analysis History</h1>
+        <p class="section-subtitle">All past repository evaluations</p>
+    </div>
+
+    <div id="history-loading" class="loading-container">
+        <div class="spinner-large"></div>
+        <p>Loading history...</p>
+    </div>
+
+    <div id="history-empty" style="display:none;" class="empty-state">
+        <p>No analyses yet. <a href="/">Start your first analysis →</a></p>
+    </div>
+
+    <div id="history-table-container" style="display:none;">
+        <table class="history-table" id="history-table">
+            <thead>
+                <tr>
+                    <th>Repository</th>
+                    <th>Overall Score</th>
+                    <th>Skill Level</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/history');
+        const data = await res.json();
+        document.getElementById('history-loading').style.display = 'none';
+
+        if (!data.analyses || data.analyses.length === 0) {
+            document.getElementById('history-empty').style.display = 'block';
+            return;
+        }
+
+        document.getElementById('history-table-container').style.display = 'block';
+        const tbody = document.getElementById('history-body');
+
+        data.analyses.forEach(a => {
+            const score = a.overall_score ? Math.round(a.overall_score) : '—';
+            const scoreClass = a.overall_score
+                ? (a.overall_score >= 80 ? 'score-excellent' : a.overall_score >= 60 ? 'score-good' : a.overall_score >= 40 ? 'score-fair' : 'score-poor')
+                : '';
+            const date = a.created_at ? new Date(a.created_at).toLocaleDateString() : '—';
+            const statusClass = a.status === 'completed' ? 'status-done' : a.status === 'failed' ? 'status-fail' : 'status-pending';
+
+            tbody.innerHTML += `
+                <tr>
+                    <td>
+                        <div class="repo-cell">
+                            <strong>${a.repo_name || 'Unknown'}</strong>
+                            <small>${a.owner || ''}</small>
+                        </div>
+                    </td>
+                    <td><span class="score-pill ${scoreClass}">${score}</span></td>
+                    <td><span class="skill-badge skill-${(a.skill_level || 'unknown').toLowerCase()}">${a.skill_level || '—'}</span></td>
+                    <td><span class="status-badge ${statusClass}">${a.status}</span></td>
+                    <td>${date}</td>
+                    <td>
+                        ${a.status === 'completed'
+                            ? `<a href="/dashboard/${a.analysis_id}" class="btn-small">View →</a>`
+                            : '—'}
+                    </td>
+                </tr>
+            `;
+        });
+    } catch (err) {
+        document.getElementById('history-loading').innerHTML = `<p style="color:var(--danger);">Failed to load history</p>`;
+    }
+});
+</script>
+{% endblock %}

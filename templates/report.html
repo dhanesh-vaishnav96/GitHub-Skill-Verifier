@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Report — VeriSkill AI{% endblock %}
+{% block content %}
+<section class="report-section">
+    <div class="loading-container" id="report-loading">
+        <div class="spinner-large"></div>
+        <p>Loading report...</p>
+    </div>
+    <div id="report-content" style="display:none;">
+        <div class="report-header">
+            <h1 id="report-title">Report</h1>
+            <p id="report-date"></p>
+        </div>
+        <div class="insights-card">
+            <div class="insights-content" id="report-insights"></div>
+        </div>
+        <div class="actions-bar">
+            <a href="/dashboard/{{ analysis_id }}" class="btn-secondary">← Back to Dashboard</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch(`/api/report/{{ analysis_id }}`);
+        if (!res.ok) throw new Error('Report not found');
+        const data = await res.json();
+        document.getElementById('report-loading').style.display = 'none';
+        document.getElementById('report-content').style.display = 'block';
+        document.getElementById('report-title').textContent = data.title || 'Analysis Report';
+        document.getElementById('report-date').textContent = data.generated_at ? 'Generated: ' + new Date(data.generated_at).toLocaleString() : '';
+        document.getElementById('report-insights').innerHTML = formatMarkdown(data.ai_insights || 'No insights available.');
+    } catch (e) {
+        document.getElementById('report-loading').innerHTML = `<p style="color:var(--danger);">Report not available. <a href="/">← Go Back</a></p>`;
+    }
+});
+function formatMarkdown(text) {
+    return text
+        .replace(/## (.*)/g, '<h3 class="insight-heading">$1</h3>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/^- (.*)/gm, '<li>$1</li>')
+        .replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>')
+        .replace(/\n{2,}/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+}
+</script>
+{% endblock %}

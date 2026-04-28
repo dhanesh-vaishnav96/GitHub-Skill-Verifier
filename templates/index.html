@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}VeriSkill AI — Analyze Developer Skills{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero" id="hero-section">
+    <div class="hero-content">
+        <h1 class="hero-title animate-slide-up">
+            Verify Developer Skills<br>
+            <span class="gradient-text">From Real Code</span>
+        </h1>
+
+        <!-- Analysis Input Form -->
+        <div class="input-card animate-slide-up delay-2" id="analysis-form-card">
+            <form id="analysis-form" onsubmit="startAnalysis(event)">
+                <div class="input-wrapper">
+                    <div class="input-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>
+                        </svg>
+                    </div>
+                    <input 
+                        type="text" 
+                        id="github-url" 
+                        class="input-field"
+                        placeholder="Paste GitHub repo URL — e.g. https://github.com/owner/repo"
+                        required
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="btn-analyze" id="btn-analyze">
+                        <span class="btn-text">Analyze</span>
+                        <span class="btn-loader" style="display:none;">
+                            <span class="spinner"></span>
+                        </span>
+                    </button>
+                </div>
+                <p class="input-hint">Supports public GitHub repositories • Analysis takes 30-90 seconds</p>
+            </form>
+
+            <!-- Progress Section (hidden initially) -->
+            <div id="progress-section" style="display: none;">
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-status" id="progress-status">Initializing...</div>
+                </div>
+                <div class="progress-steps" id="progress-steps"></div>
+            </div>
+        </div>
+
+        <!-- Feature Cards -->
+        <div class="features-grid animate-slide-up delay-3">
+            <div class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>Code Quality</h3>
+                <p>Cyclomatic complexity, maintainability, documentation coverage</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🏗️</div>
+                <h3>Architecture</h3>
+                <p>Design patterns, modularity, dependency management</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>Behavior</h3>
+                <p>Commit patterns, consistency, collaboration metrics</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🔐</div>
+                <h3>Ownership</h3>
+                <p>Authenticity verification, author validation</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🧠</div>
+                <h3>AI Insights</h3>
+                <p>LLM-powered analysis with actionable recommendations</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>Skill Level</h3>
+                <p>ML-based classification: Beginner to Expert</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let pollingInterval = null;
+    let currentAnalysisId = null;
+
+    async function startAnalysis(e) {
+        e.preventDefault();
+        const url = document.getElementById('github-url').value.trim();
+        if (!url) return;
+
+        const btn = document.getElementById('btn-analyze');
+        const btnText = btn.querySelector('.btn-text');
+        const btnLoader = btn.querySelector('.btn-loader');
+        
+        btn.disabled = true;
+        btnText.style.display = 'none';
+        btnLoader.style.display = 'inline-flex';
+
+        try {
+            const response = await fetch('/api/analyze', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ github_url: url }),
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.detail || 'Analysis failed');
+            }
+
+            currentAnalysisId = data.analysis_id;
+            showProgress();
+            startPolling(data.analysis_id);
+        } catch (err) {
+            alert('Error: ' + err.message);
+            resetButton();
+        }
+    }
+
+    function showProgress() {
+        document.getElementById('progress-section').style.display = 'block';
+        document.getElementById('analysis-form').querySelector('.input-wrapper').style.opacity = '0.5';
+        document.getElementById('analysis-form').querySelector('.input-wrapper').style.pointerEvents = 'none';
+    }
+
+    function startPolling(analysisId) {
+        updateProgress(0, 'Starting analysis...');
+        pollingInterval = setInterval(async () => {
+            try {
+                const res = await fetch(`/api/analysis/${analysisId}`);
+                const data = await res.json();
+
+                const progressMap = {
+                    'pending': 5,
+                    'Analysis pipeline started': 10,
+                    'Fetching repository data from GitHub...': 20,
+                    'Preprocessing data...': 40,
+                    'Running 5-module analysis engine...': 55,
+                    'Classifying skill level...': 70,
+                    'Generating AI-powered insights...': 80,
+                    'Compiling report...': 90,
+                };
+
+                let pct = 5;
+                const status = data.progress || data.status;
+                for (const [key, val] of Object.entries(progressMap)) {
+                    if (status && status.includes(key)) pct = val;
+                }
+
+                if (data.status === 'completed') {
+                    updateProgress(100, 'Analysis complete! Redirecting...');
+                    clearInterval(pollingInterval);
+                    setTimeout(() => {
+                        window.location.href = `/dashboard/${analysisId}`;
+                    }, 1000);
+                } else if (data.status === 'failed') {
+                    updateProgress(0, 'Analysis failed: ' + (data.error_message || 'Unknown error'));
+                    clearInterval(pollingInterval);
+                    resetButton();
+                } else {
+                    updateProgress(pct, status);
+                }
+            } catch (err) {
+                console.error('Polling error:', err);
+            }
+        }, 2000);
+    }
+
+    function updateProgress(pct, status) {
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-status').textContent = status;
+    }
+
+    function resetButton() {
+        const btn = document.getElementById('btn-analyze');
+        const btnText = btn.querySelector('.btn-text');
+        const btnLoader = btn.querySelector('.btn-loader');
+        btn.disabled = false;
+        btnText.style.display = 'inline';
+        btnLoader.style.display = 'none';
+        document.getElementById('analysis-form').querySelector('.input-wrapper').style.opacity = '1';
+        document.getElementById('analysis-form').querySelector('.input-wrapper').style.pointerEvents = 'auto';
+    }
+</script>
+{% endblock %}
