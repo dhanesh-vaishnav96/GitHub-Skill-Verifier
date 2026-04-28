@@ -50,6 +50,20 @@ class Settings(BaseSettings):
     CACHE_TTL_HOURS: int = 24
     GITHUB_API_BASE: str = "https://api.github.com"
 
+    from pydantic import field_validator
+
+    @field_validator("GITHUB_TOKEN", "GROQ_API_KEY", "OPENAI_API_KEY", mode="before")
+    @classmethod
+    def strip_whitespace(cls, v: str) -> str:
+        """Strip whitespace and newlines from tokens and keys."""
+        if v is None:
+            return ""
+        if isinstance(v, bytes):
+            v = v.decode('utf-8', errors='replace')
+        if isinstance(v, str):
+            return v.strip().replace('\n', '').replace('\r', '')
+        return v
+
     class Config:
         env_file = ".env"
         case_sensitive = True

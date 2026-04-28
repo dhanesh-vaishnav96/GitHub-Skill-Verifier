@@ -30,7 +30,8 @@ class GitHubService:
             "User-Agent": "VeriSkill-AI/1.0",
         }
         if settings.GITHUB_TOKEN:
-            self.headers["Authorization"] = f"token {settings.GITHUB_TOKEN}"
+            token = str(settings.GITHUB_TOKEN).strip()
+            self.headers["Authorization"] = f"token {token}"
 
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(

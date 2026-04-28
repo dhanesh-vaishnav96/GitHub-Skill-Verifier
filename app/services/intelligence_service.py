@@ -121,7 +121,7 @@ Keep the total response under 600 words."""
 
     async def _call_groq(self, prompt_json: str) -> Optional[str]:
         """Call the Groq API."""
-        api_key = settings.GROQ_API_KEY
+        api_key = str(settings.GROQ_API_KEY).strip()
         if not api_key:
             logger.warning("GROQ_API_KEY not set, using fallback insights")
             return None
@@ -151,7 +151,7 @@ Keep the total response under 600 words."""
 
     async def _call_openai(self, prompt_json: str) -> Optional[str]:
         """Call the OpenAI API."""
-        api_key = settings.OPENAI_API_KEY
+        api_key = str(settings.OPENAI_API_KEY).strip()
         if not api_key:
             logger.warning("OPENAI_API_KEY not set, using fallback insights")
             return None
