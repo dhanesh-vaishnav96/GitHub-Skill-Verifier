@@ -1,3 +1,13 @@
+---
+title: VeriSkill AI
+emoji: 📊
+colorFrom: gray
+colorTo: black
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 📘 VERISKILL AI - COMPLETE SYSTEM ANALYSIS REPORT
 ## Developer Intelligence & Verification System
 
